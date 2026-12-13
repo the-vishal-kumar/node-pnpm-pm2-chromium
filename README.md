@@ -67,14 +67,11 @@ See the [`Dockerfile`](./Dockerfile). In short: `node:26-alpine`, then `apk add`
 | Tag | Moves? | Description |
 | --- | --- | --- |
 | `latest`, `26`, `26-chromium` | Yes, every build | Newest build of Node 26 + pnpm + pm2 + Chromium |
-| `22`, `22-chromium`, `22.23.5-pnpm12.21.0` | No, end of life | Last Node 22 builds, published only under the earlier name `thevishalkumar/node22-pnpm-pm2-chromium`. They are no longer rebuilt, so they get no security patches; move to `latest` or `26` |
 | `<node>-pnpm<pnpm>` e.g. `26.13.1-pnpm12.28.0` | Only on rebuilds of the same versions | Pin the exact Node and pnpm versions |
 | `<node>-pnpm<pnpm>-<YYYYMMDD>` e.g. `26.13.1-pnpm12.21.0-20261119` | No | Immutable snapshot of one build; use this for reproducible deploys |
 | `v*` (git tag name) | No | Published when a `v*` git tag is pushed |
 
 Every tag is a multi-arch manifest: Docker picks `amd64` or `arm64` for you.
-
-> **Earlier name.** CI also publishes every tag under `thevishalkumar/node22-pnpm-pm2-chromium`, so existing `FROM` lines keep building. Switch them to `thevishalkumar/node-pnpm-pm2-chromium`.
 
 > **Runs as root by default.** Like the official `node` images, this base image doesn't switch user, so your Dockerfile should: add `USER node` after copying your app (and run Chromium without `--no-sandbox` once you do).
 

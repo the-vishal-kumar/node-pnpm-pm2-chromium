@@ -22,8 +22,6 @@ concurrency:
 
 env:
   IMAGE: thevishalkumar/node-pnpm-pm2-chromium
-  # The earlier name gets the same tags, so existing FROM lines keep building.
-  LEGACY_IMAGE: thevishalkumar/node22-pnpm-pm2-chromium
   PLATFORMS: linux/amd64,linux/arm64
   # Scheduled runs rebuild from scratch so `apk add` re-resolves to the
   # latest patched packages instead of reusing a cached layer.
@@ -95,16 +93,14 @@ jobs:
             echo "pnpm=$pnpm_v"
             echo "chromium=$chromium_v"
             echo "tags<<EOF"
-            for name in "$IMAGE" "$LEGACY_IMAGE"; do
-              echo "$name:latest"
-              echo "$name:${node_v%%.*}"
-              echo "$name:${node_v%%.*}-chromium"
-              echo "$name:${node_v}-pnpm${pnpm_v}"
-              echo "$name:${node_v}-pnpm${pnpm_v}-${date_tag}"
-              if [ "$GITHUB_REF_TYPE" = "tag" ]; then
-                echo "$name:${GITHUB_REF_NAME}"
-              fi
-            done
+            echo "$IMAGE:latest"
+            echo "$IMAGE:${node_v%%.*}"
+            echo "$IMAGE:${node_v%%.*}-chromium"
+            echo "$IMAGE:${node_v}-pnpm${pnpm_v}"
+            echo "$IMAGE:${node_v}-pnpm${pnpm_v}-${date_tag}"
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              echo "$IMAGE:${GITHUB_REF_NAME}"
+            fi
             echo "EOF"
           } >> "$GITHUB_OUTPUT"
 
@@ -137,3 +133,15 @@ jobs:
             org.opencontainers.image.version=${{ steps.meta.outputs.node }}-pnpm${{ steps.meta.outputs.pnpm }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+      # 5. Docker Hub shows this repository's README as the image description.
+      #    Needs a DOCKERHUB_TOKEN with the Read, Write, Delete scope.
+      #    The action is pinned to a commit SHA (v5.0.0), not a movable tag.
+      - name: Sync README to Docker Hub
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: peter-evans/dockerhub-description@1b9a80c056b620d92cedb9d9b5a223409c68ddfa # v5.0.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          repository: ${{ env.IMAGE }}
+          readme-filepath: ./README.md
