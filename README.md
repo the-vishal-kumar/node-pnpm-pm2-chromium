@@ -40,7 +40,7 @@ Perfect base image if your app:
 
 ## 📦 Example Usage
 
-```Dockerfile
+```dockerfile
 FROM thevishalkumar/node-pnpm-pm2-chromium:latest
 
 WORKDIR /app
@@ -119,7 +119,6 @@ docker buildx build \
 🥈 [AWS Certified Solutions Architect – Associate](https://www.credly.com/badges/5c93bb5e-d403-4077-a199-ca4f2bc55dfb)
 
 🌐 Portfolio: [thevishalkumar.com](https://thevishalkumar.com)  
-✍️ Blog: [fungyaan.com](https://fungyaan.com)  
 📧 [vishal194kumar@gmail.com](mailto:vishal194kumar@gmail.com)  
 🐙 GitHub: [@the-vishal-kumar](https://github.com/the-vishal-kumar)  
 💼 LinkedIn: [@the-vishal-kumar](https://linkedin.com/in/the-vishal-kumar)  
@@ -148,3 +147,12 @@ docker buildx build \
 ### 📁 GitHub Repository 🔗 https://github.com/the-vishal-kumar/node-pnpm-pm2-chromium
 
 Feel free to open issues or PRs if you'd like to suggest improvements or add new versions!
+
+### Documentation
+
+1. One canonical document per domain, `docs/<domain>/<DOMAIN>.md`, plus this README for running the repository. Update the existing document instead of adding a parallel one. Dated plans, specs, progress logs and screenshots stay out of the repository.
+2. No dates or times in documents: no "as of" line, no release, sprint or round history. A document reads as true for as long as it is kept current.
+3. A document describes what is: present tense, the system as it runs now. No history ("no longer", "previously", "removed", "we changed"); that lives in git and pull requests. No plans or hypotheticals ("will", "TODO later"), except items planned for the next release, kept in their own clearly labelled section.
+4. Shared contracts: each repository documents its own side of a contract it shares with another service: the endpoint, queue, message and setting names, and what it expects from the other service, named by service. A change to a shared contract updates every participating repository's side in the same pass.
+5. Code comments follow rules 2 and 3.
+6. Documentation changes in the same commit or pull request as the code it describes.
