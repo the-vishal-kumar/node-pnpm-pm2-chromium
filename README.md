@@ -153,3 +153,21 @@ Feel free to open issues or PRs if you'd like to suggest improvements or add new
 4. Shared contracts: each repository documents its own side of a contract it shares with another service: the endpoint, queue, message and setting names, and what it expects from the other service, named by service. A change to a shared contract updates every participating repository's side in the same pass.
 5. Code comments follow rules 2 and 3.
 6. Documentation changes in the same commit or pull request as the code it describes.
+
+## About
+
+<table>
+  <tr>
+    <td width="120" align="center" valign="top">
+      <a href="https://thevishalkumar.com"><img src="https://github.com/the-vishal-kumar.png?size=200" width="96" height="96" alt="Vishal Kumar"></a>
+    </td>
+    <td valign="top">
+      <strong><a href="https://thevishalkumar.com">Vishal Kumar</a></strong><br>
+      <sub>Software engineering leader · Distributed systems · AI platforms</sub>
+      <p>I build the teams and platforms that stay up, scale out and cost less. I write about how, with the measurements behind it, at <a href="https://fungyaan.com"><strong>funGyaan</strong></a>.</p>
+      <a href="https://thevishalkumar.com"><img src="https://img.shields.io/badge/thevishalkumar.com-1d5bbf?style=flat-square" alt="thevishalkumar.com"></a>
+      <a href="https://fungyaan.com"><img src="https://img.shields.io/badge/funGyaan-1b1714?style=flat-square" alt="funGyaan"></a>
+      <a href="https://www.linkedin.com/in/the-vishal-kumar/"><img src="https://img.shields.io/badge/LinkedIn-0a66c2?style=flat-square" alt="LinkedIn"></a>
+    </td>
+  </tr>
+</table>
