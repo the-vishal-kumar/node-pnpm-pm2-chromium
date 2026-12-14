@@ -153,3 +153,7 @@ Feel free to open issues or PRs if you'd like to suggest improvements or add new
 4. Shared contracts: each repository documents its own side of a contract it shares with another service: the endpoint, queue, message and setting names, and what it expects from the other service, named by service. A change to a shared contract updates every participating repository's side in the same pass.
 5. Code comments follow rules 2 and 3.
 6. Documentation changes in the same commit or pull request as the code it describes.
+
+## About
+
+Created and maintained by [Vishal Kumar](https://thevishalkumar.com). I write about engineering at [funGyaan](https://fungyaan.com).
