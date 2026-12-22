@@ -16,7 +16,7 @@
 
 - ✅ Node.js `v26` LTS (Alpine)
 - ✅ `bash`, `curl`, and Chromium dependencies
-- ✅ `corepack` enabled with a **pinned** `pnpm` (default `12.28.0`, override with `--build-arg PNPM_VERSION=…`), pre-fetched at build time so the first `pnpm` call needs no network
+- ✅ `corepack` enabled with a **pinned** `pnpm` (the default is `PNPM_VERSION` in the [`Dockerfile`](./Dockerfile), override with `--build-arg PNPM_VERSION=…`), pre-fetched at build time so the first `pnpm` call needs no network
 - ✅ Global `pm2`
 - ✅ Headless `Chromium` pre-installed (for Puppeteer, scraping, PDF, etc.)
 - ✅ Cleaned and slimmed image layers
@@ -58,7 +58,59 @@ CMD ["pm2-runtime", "start", "ecosystem.config.js"]
 
 ## 🛠️ Build Details
 
-See the [`Dockerfile`](./Dockerfile). In short: `node:26-alpine`, then `apk add` of `bash`, `curl`, Chromium and its font/NSS dependencies, Corepack installed from npm (Node 25 and later don't bundle it) and enabled with a pinned pnpm, and a global `pm2`. `PUPPETEER_EXECUTABLE_PATH` and `CHROME_BIN` point at `/usr/bin/chromium`.
+See the [`Dockerfile`](./Dockerfile). In short: `node:26-alpine`, then `apk add` of `bash`, `curl`, Chromium and its font/NSS dependencies, Corepack installed from npm (Node 25 and later don't bundle it) and enabled with a pinned pnpm, and a global `pm2`. The entrypoint and default command are those of `node:26-alpine`.
+
+| Build argument | Sets |
+| --- | --- |
+| `PNPM_VERSION` | The pnpm version Corepack activates. Match it to your project's `packageManager` so Corepack needs no download. |
+| `COREPACK_VERSION` | The Corepack version installed from npm |
+
+| Environment variable in the image | Value |
+| --- | --- |
+| `PUPPETEER_EXECUTABLE_PATH`, `CHROME_BIN` | `/usr/bin/chromium` |
+| `COREPACK_HOME` | `/usr/local/share/corepack` (readable by non-root users) |
+
+---
+
+## ▶️ Run Locally and on a Server
+
+The repository has no Makefile; use Docker directly. The image is a base image with no service or port of its own.
+
+```bash
+# Shell in the published image
+docker run --rm -it thevishalkumar/node-pnpm-pm2-chromium:latest bash
+
+# Build from source for your own platform
+docker build -t node-pnpm-pm2-chromium .
+
+# Same, with another pnpm or Corepack version
+docker build --build-arg PNPM_VERSION=<version> --build-arg COREPACK_VERSION=<version> -t node-pnpm-pm2-chromium .
+```
+
+On a server, build your application image from this one (see [Example Usage](#-example-usage)) and run it, publishing the port your application listens on:
+
+```bash
+docker build -t my-app .
+docker run -d --restart unless-stopped -p <host-port>:<app-port> my-app
+```
+
+---
+
+## 🧪 Tests
+
+The only tests are the smoke test and the Trivy scan in the [publish workflow](./.github/workflows/docker-publish.yml). To run the same checks locally, after building the image as above (the scan needs [Trivy](https://trivy.dev) installed):
+
+```bash
+docker run --rm --network none -u node node-pnpm-pm2-chromium sh -euc '
+  node --version
+  pnpm --version
+  pm2 --version >/dev/null
+  chromium --headless --no-sandbox --disable-gpu \
+    --dump-dom "data:text/html,<p>ok</p>" 2>/dev/null | grep -q "<p>ok</p>"
+'
+
+trivy image --severity CRITICAL --ignore-unfixed --exit-code 1 node-pnpm-pm2-chromium
+```
 
 ---
 
@@ -67,34 +119,32 @@ See the [`Dockerfile`](./Dockerfile). In short: `node:26-alpine`, then `apk add`
 | Tag | Moves? | Description |
 | --- | --- | --- |
 | `latest`, `26`, `26-chromium` | Yes, every build | Newest build of Node 26 + pnpm + pm2 + Chromium |
-| `<node>-pnpm<pnpm>` e.g. `26.13.1-pnpm12.28.0` | Only on rebuilds of the same versions | Pin the exact Node and pnpm versions |
-| `<node>-pnpm<pnpm>-<YYYYMMDD>` e.g. `26.13.1-pnpm12.21.0-20261119` | No | Immutable snapshot of one build; use this for reproducible deploys |
-| `v*` (git tag name) | No | Published when a `v*` git tag is pushed |
+| `<node>-pnpm<pnpm>` | Only on rebuilds of the same versions | Pin the exact Node and pnpm versions |
+| `<node>-pnpm<pnpm>-<YYYYMMDD>` | Only on another build of the same versions on the same UTC day | Dated snapshot; pin the image digest for byte-for-byte reproducible deploys |
+| `v*` (git tag name) | Only if the workflow runs again for that git tag | Published when a `v*` git tag is pushed |
 
 Every tag is a multi-arch manifest: Docker picks `amd64` or `arm64` for you.
 
-> **Runs as root by default.** Like the official `node` images, this base image doesn't switch user, so your Dockerfile should: add `USER node` after copying your app (and run Chromium without `--no-sandbox` once you do).
-
-> **Note on older `arm64` pulls.** Before the weekly-rebuild change, the `Dockerfile` started with `FROM --platform=$BUILDPLATFORM`, so the `linux/arm64` variant was built from the amd64 base and contained x86-64 binaries. Builds from this version on use the correct base for each platform. If you run on arm64 (Apple Silicon, Graviton), pull a fresh tag.
-
+> **Runs as root by default.** Like the official `node` images, this base image doesn't switch user, so your Dockerfile should: add `USER node` after copying your app. Chromium's sandbox does not work as root; as `node` it also needs a container runtime that permits it, otherwise keep `--no-sandbox` (as the smoke test does).
 
 ---
 
 ## 🔒 Supply-chain hygiene
 
-The [publish workflow](./.github/workflows/docker-publish.yml) runs on every push to `main`, on `v*` tags, on pull requests (build, test and scan only, no push), and **weekly on a schedule**:
+The [publish workflow](./.github/workflows/docker-publish.yml) runs on every push to the default branch, on `v*` tags, on pull requests (build, test and scan only, no push), on manual dispatch, and **weekly on a schedule**. Every run except a pull request publishes the tags:
 
 1. **Weekly rebuild** (Mondays, 03:17 UTC) with no layer cache, so patched `node:26-alpine` and Alpine packages land even when this repo doesn't change. GitHub pauses scheduled workflows after 60 days without repository activity; re-enable it from the Actions tab if that happens.
 2. **Smoke test.** The amd64 image runs as the non-root `node` user with networking disabled. It checks `node`, `pnpm` and `pm2`, and renders a page with headless Chromium.
-3. **Trivy scan.** The amd64 image is scanned before the multi-arch build is pushed; the arm64 variant and the final rebuild aren't scanned separately yet. The build fails on any `CRITICAL` vulnerability that has a fix available. Unfixed upstream CVEs are reported but don't block. The Trivy action is pinned to a commit SHA, not a movable tag.
-4. **Versioned tags** derived from the versions actually inside the image (see [Available Tags](#-available-tags)), plus OCI labels for source, revision, license and version.
+3. **Trivy scan.** The amd64 image is scanned before the multi-arch build is pushed; the arm64 variant and the pushed multi-arch build aren't scanned separately. The build fails on any `CRITICAL` vulnerability that has a fix available. CVEs without an upstream fix are left out of the scan. The Trivy action is pinned to a commit SHA, not a movable tag.
+4. **Versioned tags** derived from the versions actually inside the image (see [Available Tags](#%EF%B8%8F-available-tags)), plus OCI labels for source, revision, license and version.
 5. **Least-privilege token.** The workflow token is read-only (`permissions: contents: read`). Docker Hub credentials come from the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets and are never used on pull requests.
+6. **Docker Hub description.** Runs on the default branch copy this README to the Docker Hub repository, which needs a `DOCKERHUB_TOKEN` with the Read, Write, Delete scope.
 
 ---
 
 ## 🛠️ Build the Image (Multi-Platform)
 
-To build and publish the image for both `amd64` and `arm64` (Apple M1, Graviton, etc.):
+The publish workflow does this. To build and publish by hand for both `amd64` and `arm64` (Apple M1, Graviton, etc.), after `docker login`:
 
 ```bash
 docker buildx build \
@@ -143,7 +193,7 @@ docker buildx build \
 
 ### 📁 GitHub Repository 🔗 https://github.com/the-vishal-kumar/node-pnpm-pm2-chromium
 
-Feel free to open issues or PRs if you'd like to suggest improvements or add new versions!
+Feel free to open issues or PRs if you'd like to suggest improvements or add new versions! See [CONTRIBUTION.md](./CONTRIBUTION.md) for the update steps.
 
 ### Documentation
 
