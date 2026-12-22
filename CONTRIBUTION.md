@@ -20,7 +20,7 @@ If you make changes to the `Dockerfile`, update dependencies, or modify supporti
 
 1. **Make your changes**
     ```bash
-    git pull origin main
+    git pull
     # edit Dockerfile or other files
     ```
 
@@ -36,7 +36,9 @@ If you make changes to the `Dockerfile`, update dependencies, or modify supporti
     docker tag node-pnpm-pm2-chromium thevishalkumar/node-pnpm-pm2-chromium:26-chromium
     ```
 
-4. **Push the tags**
+4. **Push the tags** (after `docker login`)
+    > These commands push a single platform and replace the multi-arch tag. To keep both platforms, use the `docker buildx build` command in the [README](./README.md#%EF%B8%8F-build-the-image-multi-platform).
+
     ```bash
     docker push thevishalkumar/node-pnpm-pm2-chromium:latest
     docker push thevishalkumar/node-pnpm-pm2-chromium:26
@@ -47,9 +49,9 @@ If you make changes to the `Dockerfile`, update dependencies, or modify supporti
 
 ## ⚙️ CI/CD Auto Publish (GitHub Actions)
 
-If you've set up GitHub Actions:
+The [publish workflow](./.github/workflows/docker-publish.yml) does this:
 
-- Make sure your changes are committed to the `main` branch.
+- Make sure your changes are committed to the default branch.
 - GitHub Actions will:
   - Build the updated image
   - Tag it (based on your config)
@@ -63,10 +65,11 @@ If you've set up GitHub Actions:
 
 | Tag | Meaning |
 |-----|---------|
-| `latest` | Always points to the most stable build |
-| `22` | Node.js 22 series |
-| `22-chromium` | Node.js 22 + Chromium-enabled |
-| `vX.Y.Z` | (Optional) Semantic versioned release tags |
+| `latest` | Newest build |
+| `26`, `26-chromium` | Newest build of the Node.js major |
+| `vX.Y.Z` | (Optional) Published when a `v*` git tag is pushed |
+
+See [Available Tags](./README.md#%EF%B8%8F-available-tags) for the full list.
 
 ---
 
